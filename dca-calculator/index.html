@@ -2,7 +2,15 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0F2438" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="DCA" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" href="icon-192.png" />
 <title>สมุดบัญชีการลงทุนระยะยาว · DCA ดอกเบี้ยทบต้น</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -10,7 +18,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; }
+  body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-text-size-adjust: 100%; }
 </style>
 </head>
 <body>
@@ -435,7 +443,19 @@ function DCACalculator() {
     }];
     XLSX.utils.book_append_sheet(wb, wsMonthly, "รายเดือน");
     const endYear = startYear + totals.yearsToRetire - 1;
-    XLSX.writeFile(wb, `DCA-Plan-${startYear}-${endYear}.xlsx`);
+    const fname = `DCA-Plan-${startYear}-${endYear}.xlsx`;
+    try {
+      const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      if (isStandalone && navigator.canShare) {
+        const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+        const file = new File([buf], fname, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: fname }).catch(() => {});
+          return;
+        }
+      }
+    } catch (e) {}
+    XLSX.writeFile(wb, fname);
   };
   return /*#__PURE__*/React.createElement("div", {
     style: {
@@ -1523,6 +1543,13 @@ const delBtnStyle = {
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(React.createElement(DCACalculator, null));
 
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
