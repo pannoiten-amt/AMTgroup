@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AMT Notes</title>
+<meta name="theme-color" content="#14284b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AMT Notes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#14284b;--bg:#eef1f5;--line:#d7dde6;--txt:#1d2433;--mut:#6b7587;--acc:#1f5fd1;--ok:#1b8a4b;--warn:#c98a00;--err:#c4322f;
+--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;-webkit-user-select:text;user-select:text}
+.hidden{display:none!important}
+/* ===== Library ===== */
+#lib{position:fixed;inset:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 10px) calc(var(--sr) + 14px) 10px calc(var(--sl) + 14px);background:var(--navy);color:#fff}
+.bar h1{font-size:20px;margin:0;flex:1;font-weight:700;letter-spacing:.3px}
+.bar .btn{background:rgba(255,255,255,.14);color:#fff;padding:8px 12px;border-radius:10px;font-size:15px;white-space:nowrap}
+.bar .btn.pri{background:#fff;color:var(--navy);font-weight:600}
+#search{margin:12px calc(var(--sr) + 14px) 0 calc(var(--sl) + 14px);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+#grid{flex:1;overflow:auto;padding:14px calc(var(--sr) + 14px) calc(var(--sb) + 20px) calc(var(--sl) + 14px);display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px;align-content:start;-webkit-overflow-scrolling:touch}
+.card{display:flex;flex-direction:column;gap:6px}
+.cover{aspect-ratio:1/1.32;border-radius:6px 12px 12px 6px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.18),inset 6px 0 0 rgba(0,0,0,.15);display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:600;font-size:15px;line-height:1.25;word-break:break-word;overflow:hidden}
+.cover .dot{position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.meta{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:4px}
+.meta b{font-weight:600;color:var(--txt);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{padding:2px 6px;border-radius:6px;font-size:18px;line-height:1;color:var(--mut)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 10px;line-height:1.7}
+/* ===== Editor ===== */
+#ed{position:fixed;inset:0;display:flex;flex-direction:column;background:#dfe3ea}
+.tb{display:flex;align-items:center;gap:4px;padding:calc(var(--st) + 6px) calc(var(--sr) + 8px) 6px calc(var(--sl) + 8px);background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex-shrink:0}
+.tb::-webkit-scrollbar{display:none}
+.tb .t{min-width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;padding:0 6px}
+.tb .t.on{background:#e4ecfb;color:var(--acc)}
+.tb .t:disabled{opacity:.3}
+.tb .sep{width:1px;height:26px;background:var(--line);margin:0 4px;flex-shrink:0}
+.tb .title{font-weight:600;font-size:15px;max-width:min(150px,28vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;flex-shrink:0}
+.sw{width:26px;height:26px;border-radius:50%;flex-shrink:0;margin:0 3px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw.on{box-shadow:0 0 0 2px var(--acc)}
+.done{position:sticky;right:0;box-shadow:-10px 0 10px #fff;background:var(--navy)!important;color:#fff!important;font-size:15px!important;font-weight:600;padding:0 14px!important}
+#sync{font-size:12px;color:var(--mut);white-space:nowrap;flex-shrink:0;padding:0 4px;display:flex;align-items:center;gap:5px}
+#sync i{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--mut)}
+#pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 0 calc(var(--sb) + 80px)}
+@media (max-width:500px){#sync span{display:none}.tb .title{max-width:22vw}}
+.page{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.page canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.page canvas.live{touch-action:pan-x pan-y}
+.finger .page canvas.live{touch-action:none}
+.plabel{text-align:center;font-size:12px;color:var(--mut);margin:0 auto 16px;display:flex;justify-content:center;gap:12px}
+.plabel button{color:var(--err);font-size:12px}
+#addPageBig{display:block;margin:4px auto 0;padding:12px 22px;border:2px dashed #b9c2cf;border-radius:12px;color:var(--mut);font-size:15px}
+#selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 18px);background:var(--navy);color:#fff;border-radius:12px;padding:6px;display:flex;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#selbar button{color:#fff;padding:8px 14px;font-size:15px;border-radius:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 64px);background:rgba(20,40,75,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:90vw;text-align:center;transition:opacity .3s;pointer-events:none}
+/* ===== Modal ===== */
+.mask{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:600px){.mask{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:460px;border-radius:16px 16px 0 0;padding:18px 18px calc(var(--sb) + 18px);max-height:88vh;overflow:auto}
+@media (min-width:600px){.sheet{border-radius:16px}}
+.sheet h2{margin:0 0 14px;font-size:18px}
+.sheet label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=password],.sheet input[type=number],.sheet select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.opt{padding:9px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.opt.on{border-color:var(--acc);background:#e4ecfb;color:var(--acc)}
+.cc{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cc.on{box-shadow:0 0 0 3px var(--acc)}
+.acts{display:flex;gap:10px;margin-top:20px}
+.acts button{flex:1;padding:13px;border-radius:12px;font-size:16px;background:#eef1f5;font-weight:600}
+.acts button.pri{background:var(--navy);color:#fff}
+.menu button{display:block;width:100%;text-align:left;padding:14px 6px;font-size:16px;border-bottom:1px solid #eef1f5}
+.menu button.del{color:var(--err)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.55;margin-top:8px}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px}
+.chk input{width:22px;height:22px}
+</style>
+</head>
+<body>
+
+<!-- ===== Library ===== -->
+<section id="lib">
+  <div class="bar">
+    <h1>AMT Notes</h1>
+    <button class="btn" id="btnSettings" aria-label="ตั้งค่า">⚙︎</button>
+    <button class="btn pri" id="btnNew">+ สมุดใหม่</button>
+  </div>
+  <input id="search" type="search" placeholder="ค้นหาสมุด">
+  <div id="grid"></div>
+</section>
+
+<!-- ===== Editor ===== -->
+<section id="ed" class="hidden">
+  <div class="tb" id="tb">
+    <button class="t" id="tBack" aria-label="กลับ">‹</button>
+    <span class="title" id="tTitle"></span>
+    <span id="sync"><i></i><span></span></span>
+    <span class="sep"></span>
+    <button class="t" data-tool="pen" aria-label="ปากกา">✒︎</button>
+    <button class="t" data-tool="hl" aria-label="ไฮไลต์">🖍</button>
+    <button class="t" data-tool="eraser" aria-label="ยางลบ">⌫</button>
+    <button class="t" data-tool="lasso" aria-label="Lasso">➰</button>
+    <span class="sep"></span>
+    <span id="swatches" style="display:flex;align-items:center"></span>
+    <button class="t" id="tWidth" aria-label="ขนาดเส้น">●</button>
+    <span class="sep"></span>
+    <button class="t" id="tUndo" aria-label="ย้อนกลับ">↶</button>
+    <button class="t" id="tRedo" aria-label="ทำซ้ำ">↷</button>
+    <button class="t" id="tFinger" aria-label="โหมดนิ้ว">✋</button>
+    <button class="t" id="tZoomOut" aria-label="ย่อ">−</button>
+    <button class="t" id="tZoomIn" aria-label="ขยาย">+</button>
+    <span class="sep"></span>
+    <button class="t done" id="tDone">✓ เสร็จ</button>
+  </div>
+  <div id="pages"></div>
+</section>
+
+<div id="selbar" class="hidden">
+  <button id="selDel">🗑 ลบ</button>
+  <button id="selDup">⧉ ทำสำเนา</button>
+  <button id="selCancel">ยกเลิก</button>
+</div>
+<div id="toast" style="opacity:0"></div>
+<div id="modal" class="mask hidden"><div class="sheet" id="sheet"></div></div>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   AMT Notes — PWA จดบันทึกด้วย Apple Pencil + Auto-Backup PDF เข้า Google Drive
+   ============================================================ */
+const W = 1000, H = 1414;                         // ขนาดหน้ากระดาษเชิงตรรกะ (สัดส่วน A4)
+const PEN_COLORS = ['#1b1b1b', '#1f4fd1', '#d12f2f', '#188a4a'];
+const HL_COLORS  = ['#ffe14d', '#7be38b', '#ff9ccf', '#8fd0ff'];
+const PEN_W = [2, 3.5, 6], HL_W = [16, 26, 38];
+const COVERS = ['#14284b', '#2c6e9b', '#1b8a4b', '#b5462f', '#7a4aa8', '#c98a00', '#4b5563'];
+const PAPERS = { blank: 'เปล่า', lined: 'มีเส้น', grid: 'ตาราง' };
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE');
+const fmtTime = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/* ---------- Settings ---------- */
+const CFG_KEY = 'amtnotes.cfg';
+const cfg = Object.assign({ url: '', key: '', folder: 'AMT Notes', ocr: true, idle: 10, finger: null, tool: 'pen', pc: 0, hc: 0, pw: 1, hw: 1 },
+  JSON.parse(localStorage.getItem(CFG_KEY) || '{}'));
+if (cfg.finger === null) cfg.finger = !matchMedia('(min-width: 700px)').matches; // iPhone = นิ้ว, iPad = Pencil
+const saveCfg = () => localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db: null,
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('amt-notes', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('nb', { keyPath: 'id' });
+    r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+  req(mode, fn) { return new Promise((res, rej) => { const t = this.db.transaction('nb', mode); const q = fn(t.objectStore('nb'));
+    t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); },
+  all() { return this.req('readonly', s => s.getAll()); },
+  get(id) { return this.req('readonly', s => s.get(id)); },
+  put(o) { return this.req('readwrite', s => s.put(o)); },
+  del(id) { return this.req('readwrite', s => s.delete(id)); }
+};
+
+/* ---------- Sync meta (แยกจากข้อมูลสมุด) ---------- */
+const META_KEY = 'amtnotes.sync';
+const meta = JSON.parse(localStorage.getItem(META_KEY) || '{}');   // id -> {at, err, pending}
+const saveMeta = () => localStorage.setItem(META_KEY, JSON.stringify(meta));
+
+/* ---------- Toast & Modal ---------- */
+let toastT;
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, ms); }
+function openModal(html) { $('#sheet').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ============================================================
+   LIBRARY
+   ============================================================ */
+let books = [];
+async function loadLibrary() { books = await DB.all(); books.sort((a, b) => b.updated - a.updated); renderLibrary(); }
+function statusOf(nb) {
+  const m = meta[nb.id] || {};
+  if (m.err) return { c: 'var(--err)', t: 'สำรองไม่สำเร็จ' };
+  if (m.pending || !m.at || m.at < nb.updated) return { c: 'var(--warn)', t: 'รอสำรอง' };
+  return { c: 'var(--ok)', t: 'สำรองแล้ว ' + fmtTime(m.at) };
+}
+function renderLibrary() {
+  const q = $('#search').value.trim().toLowerCase();
+  const list = books.filter(b => !q || b.title.toLowerCase().includes(q));
+  $('#grid').innerHTML = list.length ? list.map(b => { const s = statusOf(b); return `
+    <div class="card" data-id="${b.id}">
+      <div class="cover" style="background:${b.cover}" data-open="${b.id}"><span class="dot" style="background:${s.c}" title="${esc(s.t)}"></span>${esc(b.title)}</div>
+      <div class="meta"><span><b>${esc(b.title)}</b><br>${b.pages.length} หน้า · ${fmtTime(b.updated)}</span><button class="more" data-more="${b.id}">⋯</button></div>
+    </div>`; }).join('')
+    : `<div class="empty">${q ? 'ไม่พบสมุดที่ค้นหา' : 'ยังไม่มีสมุด<br>กด “+ สมุดใหม่” เพื่อเริ่มจด'}</div>`;
+}
+$('#search').addEventListener('input', renderLibrary);
+$('#grid').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) return openBook(o.dataset.open);
+  const m = e.target.closest('[data-more]'); if (m) return bookMenu(m.dataset.more);
+});
+$('#btnNew').onclick = () => bookForm();
+$('#btnSettings').onclick = settingsForm;
+
+function bookForm(nb) {
+  const edit = !!nb; let paper = nb ? nb.paper : 'lined', cover = nb ? nb.cover : COVERS[0];
+  openModal(`<h2>${edit ? 'แก้ไขสมุด' : 'สมุดใหม่'}</h2>
+    <label>ชื่อสมุด</label><input type="text" id="fTitle" value="${esc(nb ? nb.title : 'บันทึก ' + ymd())}" maxlength="80">
+    ${edit ? '' : `<label>กระดาษ</label><div class="row" id="fPaper">${Object.entries(PAPERS).map(([k, v]) => `<button class="opt${k === paper ? ' on' : ''}" data-v="${k}">${v}</button>`).join('')}</div>`}
+    <label>สีปก</label><div class="row" id="fCover">${COVERS.map(c => `<button class="cc${c === cover ? ' on' : ''}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>
+    <div class="acts"><button id="fCancel">ยกเลิก</button><button class="pri" id="fOk">${edit ? 'บันทึก' : 'สร้าง'}</button></div>`);
+  const pick = (box, set) => box && box.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return;
+    box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); set(b.dataset.v); });
+  pick($('#fPaper'), v => paper = v); pick($('#fCover'), v => cover = v);
+  $('#fCancel').onclick = closeModal;
+  $('#fOk').onclick = async () => {
+    const title = $('#fTitle').value.trim() || 'ไม่มีชื่อ';
+    if (edit) { nb.title = title; nb.cover = cover; nb.updated = Date.now(); await DB.put(nb); closeModal(); loadLibrary(); return; }
+    const n = { id: uid(), title, paper, cover, created: Date.now(), updated: Date.now(), pages: [{ id: uid(), strokes: [] }] };
+    await DB.put(n); closeModal(); await loadLibrary(); openBook(n.id);
+  };
+}
+function bookMenu(id) {
+  const nb = books.find(b => b.id === id); if (!nb) return; const s = statusOf(nb);
+  openModal(`<h2>${esc(nb.title)}</h2><div class="note" style="margin:-8px 0 8px">${s.t}${(meta[id] || {}).err ? ' — ' + esc(meta[id].err) : ''}</div>
+    <div class="menu"><button data-a="open">📖 เปิด</button><button data-a="edit">✏️ เปลี่ยนชื่อ / สีปก</button>
+    <button data-a="sync">☁️ สำรองเข้า Google Drive ตอนนี้</button><button data-a="pdf">📄 ส่งออก PDF (แชร์/บันทึก)</button>
+    <button data-a="del" class="del">🗑 ลบสมุด</button></div>`);
+  $('#sheet .menu').onclick = async e => { const a = e.target.dataset.a; if (!a) return;
+    if (a === 'open') { closeModal(); openBook(id); }
+    if (a === 'edit') bookForm(nb);
+    if (a === 'sync') { closeModal(); Sync.mark(id, true); Sync.flush(true); }
+    if (a === 'pdf') { closeModal(); sharePdf(nb); }
+    if (a === 'del') confirmDelete(nb);
+  };
+}
+function confirmDelete(nb) {
+  openModal(`<h2>ลบสมุด “${esc(nb.title)}”?</h2><div class="note">ลบเฉพาะในเครื่องนี้ ไฟล์ที่สำรองไว้ใน Google Drive จะยังอยู่</div>
+    <div class="acts"><button id="dNo">ยกเลิก</button><button class="pri" id="dYes" style="background:var(--err)">ยืนยันลบ</button></div>`);
+  $('#dNo').onclick = closeModal;
+  $('#dYes').onclick = async () => { await DB.del(nb.id); delete meta[nb.id]; saveMeta(); closeModal(); loadLibrary(); toast('ลบสมุดแล้ว'); };
+}
+function settingsForm() {
+  openModal(`<h2>ตั้งค่า Auto-Backup</h2>
+    <label>URL ของ Apps Script (Web App)</label><input type="url" id="sUrl" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>รหัสลับ (ต้องตรงกับ SECRET ในสคริปต์)</label><input type="password" id="sKey" value="${esc(cfg.key)}">
+    <label>ชื่อโฟลเดอร์หลักใน Drive</label><input type="text" id="sFolder" value="${esc(cfg.folder)}">
+    <label>สำรองอัตโนมัติเมื่อหยุดเขียน (วินาที)</label><input type="number" id="sIdle" min="5" max="600" value="${cfg.idle}">
+    <div class="chk"><input type="checkbox" id="sOcr" ${cfg.ocr ? 'checked' : ''}><span>แปลงลายมือเป็นข้อความ (.txt) คู่กับ PDF ให้ AI Agent อ่าน</span></div>
+    <div class="note">ไฟล์จะไปที่ <b>${esc(cfg.folder || 'AMT Notes')}/ชื่อสมุด/ชื่อสมุด_YYYY-MM-DD.pdf</b> (วันเดียวกันจะเขียนทับไฟล์เดิม)</div>
+    <div class="acts"><button id="sTest">ทดสอบการเชื่อมต่อ</button><button class="pri" id="sOk">บันทึก</button></div>`);
+  const read = () => { cfg.url = $('#sUrl').value.trim(); cfg.key = $('#sKey').value; cfg.folder = $('#sFolder').value.trim() || 'AMT Notes';
+    cfg.idle = Math.max(5, Math.min(600, +$('#sIdle').value || 10)); cfg.ocr = $('#sOcr').checked; saveCfg(); };
+  $('#sOk').onclick = () => { read(); closeModal(); toast('บันทึกการตั้งค่าแล้ว'); Sync.flush(); };
+  $('#sTest').onclick = async () => { read(); try { const r = await post({ action: 'ping' }); toast(r.ok ? '✅ เชื่อมต่อสำเร็จ' : '❌ ' + r.error, 3500); }
+    catch (e) { toast('❌ เชื่อมต่อไม่ได้: ' + e.message, 4000); } };
+}
+
+/* ============================================================
+   EDITOR
+   ============================================================ */
+let nb = null, pageEls = [], zoom = 1, undoS = [], redoS = [], saveT = null, idleT = null, sel = null;
+
+async function openBook(id) {
+  nb = await DB.get(id); if (!nb) return;
+  undoS = []; redoS = []; sel = null; zoom = 1;
+  $('#lib').classList.add('hidden'); $('#ed').classList.remove('hidden');
+  $('#tTitle').textContent = nb.title;
+  setTool(cfg.tool); applyFinger(); buildPages(); updateUndo(); updateSyncBadge();
+  $('#pages').scrollTop = 0;
+}
+async function closeBook() {
+  if (!nb) return; clearSel(); await flushSave(); finishWriting(false);
+  nb = null; $('#ed').classList.add('hidden'); $('#lib').classList.remove('hidden'); loadLibrary();
+}
+$('#tBack').onclick = closeBook;
+$('#tTitle').onclick = () => bookForm(nb);
+
+function pageCssWidth() { const avail = $('#pages').clientWidth - 24; return Math.min(avail, 900) * zoom; }
+function buildPages() {
+  const box = $('#pages'); box.innerHTML = ''; pageEls = [];
+  const cw = pageCssWidth(), ch = cw * H / W, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  nb.pages.forEach((pg, i) => {
+    const d = document.createElement('div'); d.className = 'page'; d.style.width = cw + 'px'; d.style.height = ch + 'px';
+    const base = document.createElement('canvas'), live = document.createElement('canvas'); live.className = 'live';
+    [base, live].forEach(c => { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); d.appendChild(c); });
+    box.appendChild(d);
+    const lab = document.createElement('div'); lab.className = 'plabel'; lab.style.width = cw + 'px';
+    lab.innerHTML = `<span>หน้า ${i + 1} / ${nb.pages.length}</span>` + (nb.pages.length > 1 ? `<button data-delpage="${i}">ลบหน้านี้</button>` : '');
+    box.appendChild(lab);
+    const el = { d, base, live, i }; pageEls.push(el); bindPage(el); renderPage(i);
+  });
+  const add = document.createElement('button'); add.id = 'addPageBig'; add.textContent = '+ เพิ่มหน้า'; add.onclick = addPage; box.appendChild(add);
+  if (zoom > 1) box.style.overflowX = 'auto';
+}
+$('#pages').addEventListener('click', e => { const b = e.target.closest('[data-delpage]'); if (b) delPage(+b.dataset.delpage); });
+function addPage() { nb.pages.push({ id: uid(), strokes: [] }); undoS = []; redoS = []; updateUndo(); buildPages(); touched();
+  setTimeout(() => pageEls[pageEls.length - 1].d.scrollIntoView({ behavior: 'smooth' }), 50); }
+function delPage(i) {
+  openModal(`<h2>ลบหน้า ${i + 1}?</h2><div class="note">ลบแล้วย้อนกลับไม่ได้</div>
+    <div class="acts"><button id="dNo">ยกเลิก</button><button class="pri" id="dYes" style="background:var(--err)">ยืนยันลบ</button></div>`);
+  $('#dNo').onclick = closeModal;
+  $('#dYes').onclick = () => { closeModal(); clearSel(); nb.pages.splice(i, 1); undoS = []; redoS = []; updateUndo(); buildPages(); touched(); };
+}
+let resizeT; addEventListener('resize', () => { if (!nb) return; clearTimeout(resizeT); resizeT = setTimeout(buildPages, 200); });
+
+/* ---------- Rendering ---------- */
+function ctxOf(c) { const x = c.getContext('2d'); const s = c.width / W; x.setTransform(s, 0, 0, s, 0, 0); return x; }
+function drawPaper(x, paper) {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  if (paper === 'lined') { x.strokeStyle = '#c9d6e8'; x.lineWidth = 1.2; x.beginPath();
+    for (let y = 130; y < H - 30; y += 38) { x.moveTo(40, y); x.lineTo(W - 40, y); } x.stroke();
+    x.strokeStyle = '#efb3b3'; x.beginPath(); x.moveTo(110, 40); x.lineTo(110, H - 40); x.stroke(); }
+  if (paper === 'grid') { x.strokeStyle = '#e1e6ee'; x.lineWidth = 1; x.beginPath();
+    for (let v = 38; v < W; v += 38) { x.moveTo(v, 0); x.lineTo(v, H); } for (let v = 38; v < H; v += 38) { x.moveTo(0, v); x.lineTo(W, v); } x.stroke(); }
+}
+const wAt = (st, pr) => st.w * (0.35 + pr * 1.1);
+function drawStroke(x, st, dx = 0, dy = 0) {
+  const p = st.p, n = p.length / 3; if (!n) return;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  if (st.t === 'hl') { x.save(); x.globalAlpha = 0.35; x.strokeStyle = st.c; x.lineWidth = st.w; x.beginPath(); x.moveTo(p[0] + dx, p[1] + dy);
+    for (let i = 1; i < n; i++) x.lineTo(p[i * 3] + dx, p[i * 3 + 1] + dy); if (n === 1) x.lineTo(p[0] + dx + .1, p[1] + dy); x.stroke(); x.restore(); return; }
+  x.strokeStyle = st.c; x.fillStyle = st.c;
+  if (n === 1) { x.beginPath(); x.arc(p[0] + dx, p[1] + dy, wAt(st, p[2]) / 2, 0, 7); x.fill(); return; }
+  for (let i = 1; i < n; i++) { x.lineWidth = wAt(st, (p[i * 3 - 1] + p[i * 3 + 2]) / 2); x.beginPath();
+    x.moveTo(p[i * 3 - 3] + dx, p[i * 3 - 2] + dy); x.lineTo(p[i * 3] + dx, p[i * 3 + 1] + dy); x.stroke(); }
+}
+function renderPage(i, skip) {
+  const el = pageEls[i]; if (!el) return; const x = ctxOf(el.base);
+  drawPaper(x, nb.paper);
+  nb.pages[i].strokes.forEach((st, k) => { if (!skip || !skip.has(k)) drawStroke(x, st); });
+}
+function clearLive(el) { const x = el.live.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, el.live.width, el.live.height); return ctxOf(el.live); }
+
+/* ---------- Tools ---------- */
+function setTool(t) {
+  cfg.tool = t; saveCfg(); clearSel();
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  const sw = $('#swatches');
+  if (t === 'pen' || t === 'hl') {
+    const cols = t === 'pen' ? PEN_COLORS : HL_COLORS, ci = t === 'pen' ? cfg.pc : cfg.hc;
+    sw.innerHTML = cols.map((c, k) => `<button class="sw${k === ci ? ' on' : ''}" data-ci="${k}" style="background:${c}"></button>`).join('');
+    $('#tWidth').classList.remove('hidden');
+    const wi = t === 'pen' ? cfg.pw : cfg.hw; $('#tWidth').style.fontSize = [11, 17, 24][wi] + 'px';
+  } else { sw.innerHTML = ''; $('#tWidth').classList.add('hidden'); }
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('#swatches').onclick = e => { const b = e.target.closest('[data-ci]'); if (!b) return; if (cfg.tool === 'pen') cfg.pc = +b.dataset.ci; else cfg.hc = +b.dataset.ci; setTool(cfg.tool); };
+$('#tWidth').onclick = () => { if (cfg.tool === 'pen') cfg.pw = (cfg.pw + 1) % 3; else cfg.hw = (cfg.hw + 1) % 3; setTool(cfg.tool); };
+function applyFinger() { $('#ed').classList.toggle('finger', cfg.finger); $('#tFinger').classList.toggle('on', cfg.finger); }
+$('#tFinger').onclick = () => { cfg.finger = !cfg.finger; saveCfg(); applyFinger(); toast(cfg.finger ? '✋ เขียนด้วยนิ้วได้ · ใช้ 2 นิ้วเลื่อนหน้า' : '✏️ เขียนด้วย Apple Pencil เท่านั้น · นิ้วใช้เลื่อนหน้า'); };
+$('#tZoomIn').onclick = () => { if (zoom < 2.5) { zoom = +(zoom + .25).toFixed(2); buildPages(); toast(Math.round(zoom * 100) + '%', 900); } };
+$('#tZoomOut').onclick = () => { if (zoom > 1) { zoom = +(zoom - .25).toFixed(2); buildPages(); toast(Math.round(zoom * 100) + '%', 900); } };
+
+/* ---------- Undo / Redo ---------- */
+function pushUndo(i, before) { undoS.push({ i, before, after: nb.pages[i].strokes.slice() }); if (undoS.length > 200) undoS.shift(); redoS = []; updateUndo(); }
+function updateUndo() { $('#tUndo').disabled = !undoS.length; $('#tRedo').disabled = !redoS.length; }
+$('#tUndo').onclick = () => { const o = undoS.pop(); if (!o) return; clearSel(); nb.pages[o.i].strokes = o.before.slice(); redoS.push(o); renderPage(o.i); updateUndo(); touched(); };
+$('#tRedo').onclick = () => { const o = redoS.pop(); if (!o) return; clearSel(); nb.pages[o.i].strokes = o.after.slice(); undoS.push(o); renderPage(o.i); updateUndo(); touched(); };
+
+/* ---------- Pointer input ---------- */
+let act = null, tp = null;        // การลากที่กำลังทำอยู่ / ตำแหน่ง 2 นิ้ว
+const avgT = ts => [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
+function cancelDraw() { if (act && act.kind === 'draw') { clearLive(act.el); act = null; } }
+function toLogical(el, e) { const r = el.live.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+const prOf = e => e.pointerType === 'pen' ? Math.max(0.05, e.pressure || 0.5) : 0.5;
+function allowed(e) { return e.pointerType === 'pen' || e.pointerType === 'mouse' || (cfg.finger && e.pointerType === 'touch'); }
+
+function bindPage(el) {
+  const c = el.live;
+  // กัน Apple Pencil ไปเลื่อนหน้า / เด้งแว่นขยาย (iOS)
+  c.addEventListener('touchstart', e => {
+    if (cfg.finger || [...e.touches].some(t => t.touchType === 'stylus')) e.preventDefault();
+    if (cfg.finger && e.touches.length >= 2) { cancelDraw(); tp = avgT(e.touches); }      // 2 นิ้ว = เลื่อนหน้า
+  }, { passive: false });
+  c.addEventListener('touchmove', e => {
+    if (cfg.finger || [...e.touches].some(t => t.touchType === 'stylus')) e.preventDefault();
+    if (cfg.finger && tp && e.touches.length >= 2) { const a = avgT(e.touches), pg = $('#pages'); pg.scrollTop -= a[1] - tp[1]; pg.scrollLeft -= a[0] - tp[0]; tp = a; }
+  }, { passive: false });
+  c.addEventListener('touchend', e => { if (e.touches.length < 2) tp = null; });
+  c.addEventListener('pointerdown', e => {
+    if (!allowed(e) || act) return;
+    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    const [x, y] = toLogical(el, e), i = el.i;
+    if (cfg.tool === 'pen' || cfg.tool === 'hl') {
+      const isPen = cfg.tool === 'pen';
+      act = { kind: 'draw', el, id: e.pointerId, sx: x, sy: y, st: { t: isPen ? 'pen' : 'hl', c: isPen ? PEN_COLORS[cfg.pc] : HL_COLORS[cfg.hc], w: isPen ? PEN_W[cfg.pw] : HL_W[cfg.hw], p: [r1(x), r1(y), r2(prOf(e))] } };
+      drawLive();
+    } else if (cfg.tool === 'eraser') {
+      act = { kind: 'erase', el, id: e.pointerId, before: nb.pages[i].strokes.slice(), changed: false }; eraseAt(i, x, y);
+    } else if (cfg.tool === 'lasso') {
+      if (sel && sel.i === i && inBox(sel.box, x, y)) { act = { kind: 'move', el, id: e.pointerId, sx: x, sy: y, dx: 0, dy: 0 }; renderPage(i, sel.idx); drawSelLive(0, 0); }
+      else { clearSel(); act = { kind: 'lasso', el, id: e.pointerId, poly: [x, y] }; }
+    }
+  });
+  c.addEventListener('pointermove', e => {
+    if (!act || act.id !== e.pointerId || act.el !== el) return; e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) {
+      const [x, y] = toLogical(el, ev);
+      if (act.kind === 'draw') { const p = act.st.p, n = p.length, lx = p[n - 3], ly = p[n - 2];
+        if (Math.hypot(x - lx, y - ly) < 0.8) continue;
+        const sx = lx + (x - lx) * 0.6, sy = ly + (y - ly) * 0.6;  // smoothing
+        p.push(r1(sx), r1(sy), r2(p[n - 1] * 0.6 + prOf(ev) * 0.4)); }
+      else if (act.kind === 'erase') eraseAt(el.i, x, y);
+      else if (act.kind === 'lasso') act.poly.push(x, y);
+      else if (act.kind === 'move') { act.dx = x - act.sx; act.dy = y - act.sy; }
+    }
+    reqFrame();
+  });
+  const end = e => {
+    if (!act || act.id !== e.pointerId || act.el !== el) return;
+    const i = el.i, a = act; act = null;
+    if (a.kind === 'draw') { const before = nb.pages[i].strokes.slice(); const p = a.st.p;
+      const [x, y] = toLogical(el, e); if (e.type === 'pointerup' && Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) > 0.8) p.push(r1(x), r1(y), p[p.length - 1]);
+      nb.pages[i].strokes.push(a.st); pushUndo(i, before); drawStroke(ctxOf(el.base), a.st); clearLive(el); touched(); }
+    else if (a.kind === 'erase') { if (a.changed) { pushUndo(i, a.before); touched(); } clearLive(el); }
+    else if (a.kind === 'lasso') finishLasso(el, a.poly);
+    else if (a.kind === 'move') {
+      if (Math.abs(a.dx) + Math.abs(a.dy) > 0.5) { const before = nb.pages[i].strokes.slice();
+        nb.pages[i].strokes = nb.pages[i].strokes.map((st, k) => sel.idx.has(k) ? shift(st, a.dx, a.dy) : st);
+        sel.box = [sel.box[0] + a.dx, sel.box[1] + a.dy, sel.box[2] + a.dx, sel.box[3] + a.dy]; pushUndo(i, before); touched(); }
+      renderPage(i); drawSelLive(0, 0); }
+  };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+}
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+let raf = 0;
+function reqFrame() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!act) return;
+  if (act.kind === 'draw') drawLive();
+  else if (act.kind === 'lasso') { const x = clearLive(act.el); const p = act.poly; x.setLineDash([8, 6]); x.strokeStyle = '#1f5fd1'; x.lineWidth = 2; x.beginPath(); x.moveTo(p[0], p[1]);
+    for (let k = 2; k < p.length; k += 2) x.lineTo(p[k], p[k + 1]); x.stroke(); x.setLineDash([]); }
+  else if (act.kind === 'move') drawSelLive(act.dx, act.dy); }); }
+function drawLive() { const x = clearLive(act.el); drawStroke(x, act.st); }
+
+/* ---------- Eraser (ลบทั้งเส้น) ---------- */
+function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy; let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+function hit(st, x, y, r) { const p = st.p, n = p.length / 3, rr = r + (st.t === 'hl' ? st.w / 2 : st.w);
+  if (n === 1) return Math.hypot(x - p[0], y - p[1]) < rr;
+  for (let k = 1; k < n; k++) if (segDist(x, y, p[k * 3 - 3], p[k * 3 - 2], p[k * 3], p[k * 3 + 1]) < rr) return true; return false; }
+function eraseAt(i, x, y) {
+  const arr = nb.pages[i].strokes, keep = arr.filter(st => !hit(st, x, y, 10));
+  if (keep.length !== arr.length) { nb.pages[i].strokes = keep; act.changed = true; renderPage(i); }
+  const lx = clearLive(pageEls[i]); lx.strokeStyle = '#9aa5b5'; lx.lineWidth = 1.5; lx.beginPath(); lx.arc(x, y, 10, 0, 7); lx.stroke();
+}
+
+/* ---------- Lasso ---------- */
+function inPoly(x, y, p) { let c = false; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
+  const xi = p[a], yi = p[a + 1], xj = p[b], yj = p[b + 1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
+function bboxOf(strokes, idx) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; idx.forEach(k => { const st = strokes[k], p = st.p, m = st.w;
+  for (let j = 0; j < p.length; j += 3) { a = Math.min(a, p[j] - m); b = Math.min(b, p[j + 1] - m); c = Math.max(c, p[j] + m); d = Math.max(d, p[j + 1] + m); } }); return [a, b, c, d]; }
+const inBox = (bx, x, y) => x >= bx[0] && x <= bx[2] && y >= bx[1] && y <= bx[3];
+function finishLasso(el, poly) {
+  clearLive(el); if (poly.length < 8) return;
+  const strokes = nb.pages[el.i].strokes, idx = new Set();
+  strokes.forEach((st, k) => { const p = st.p; let inn = 0, n = p.length / 3; for (let j = 0; j < p.length; j += 3) if (inPoly(p[j], p[j + 1], poly)) inn++; if (inn / n >= 0.5) idx.add(k); });
+  if (!idx.size) return;
+  sel = { i: el.i, idx, box: bboxOf(strokes, idx) }; drawSelLive(0, 0); $('#selbar').classList.remove('hidden');
+}
+function drawSelLive(dx, dy) { if (!sel) return; const el = pageEls[sel.i]; const x = clearLive(el);
+  if (dx || dy) sel.idx.forEach(k => drawStroke(x, nb.pages[sel.i].strokes[k], dx, dy));
+  const b = sel.box; x.setLineDash([8, 6]); x.strokeStyle = '#1f5fd1'; x.lineWidth = 2; x.strokeRect(b[0] + dx, b[1] + dy, b[2] - b[0], b[3] - b[1]); x.setLineDash([]); }
+function clearSel() { if (sel && pageEls[sel.i]) { clearLive(pageEls[sel.i]); } sel = null; $('#selbar').classList.add('hidden'); }
+const shift = (st, dx, dy) => ({ ...st, p: st.p.map((v, j) => j % 3 === 0 ? r1(v + dx) : j % 3 === 1 ? r1(v + dy) : v) });
+$('#selCancel').onclick = clearSel;
+$('#selDel').onclick = () => { if (!sel) return; const i = sel.i, before = nb.pages[i].strokes.slice();
+  nb.pages[i].strokes = before.filter((_, k) => !sel.idx.has(k)); pushUndo(i, before); clearSel(); renderPage(i); touched(); };
+$('#selDup').onclick = () => { if (!sel) return; const i = sel.i, before = nb.pages[i].strokes.slice(), add = [...sel.idx].map(k => shift(before[k], 30, 30));
+  nb.pages[i].strokes = before.concat(add); pushUndo(i, before); const n0 = before.length;
+  sel = { i, idx: new Set(add.map((_, k) => n0 + k)), box: [sel.box[0] + 30, sel.box[1] + 30, sel.box[2] + 30, sel.box[3] + 30] }; renderPage(i); drawSelLive(0, 0); touched(); };
+
+/* ---------- Save & "จดเสร็จ" triggers ---------- */
+function touched() {
+  nb.updated = Date.now(); clearTimeout(saveT); saveT = setTimeout(flushSave, 700);
+  clearTimeout(idleT); idleT = setTimeout(() => finishWriting(false), cfg.idle * 1000);   // (ข) หยุดเขียนครบ N วินาที
+  updateSyncBadge(true);
+}
+async function flushSave() { clearTimeout(saveT); if (nb) await DB.put(nb); }
+async function finishWriting(manual) {
+  clearTimeout(idleT); clearTimeout(saveT); const b = nb; if (!b) return; await DB.put(b);
+  const m = meta[b.id] || {};
+  if (!manual && m.at && m.at >= b.updated && !m.pending) return;       // ไม่มีอะไรเปลี่ยน
+  Sync.mark(b.id); Sync.flush(manual);
+}
+$('#tDone').onclick = () => { clearSel(); finishWriting(true); };            // (ก) กดปุ่มเสร็จ
+document.addEventListener('visibilitychange', () => { if (document.hidden && nb) finishWriting(false); else if (!document.hidden) Sync.flush(); }); // (ค) ออกจากแอป
+addEventListener('online', () => Sync.flush());
+
+function updateSyncBadge(dirty) {
+  if (!nb) return; const m = meta[nb.id] || {}; const s = $('#sync');
+  let c = 'var(--ok)', t = m.at ? 'สำรองแล้ว ' + fmtTime(m.at).split(' ').pop() : '';
+  if (Sync.busy && Sync.cur === nb.id) { c = 'var(--acc)'; t = 'กำลังสำรอง…'; }
+  else if (m.err) { c = 'var(--err)'; t = 'สำรองไม่สำเร็จ'; }
+  else if (dirty || m.pending || !m.at || m.at < nb.updated) { c = 'var(--warn)'; t = cfg.url ? 'รอสำรอง' : 'ยังไม่ตั้งค่า Drive'; }
+  s.querySelector('i').style.background = c; s.querySelector('span').textContent = t;
+}
+
+/* ============================================================
+   PDF
+   ============================================================ */
+function makePdf(book) {
+  const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true }); const k = 595.28 / W;
+  doc.setLineCap('round'); doc.setLineJoin('round');
+  book.pages.forEach((pg, n) => {
+    if (n) doc.addPage('a4');
+    if (book.paper === 'lined') { doc.setDrawColor('#c9d6e8'); doc.setLineWidth(1.2 * k); for (let y = 130; y < H - 30; y += 38) doc.line(40 * k, y * k, (W - 40) * k, y * k);
+      doc.setDrawColor('#efb3b3'); doc.line(110 * k, 40 * k, 110 * k, (H - 40) * k); }
+    if (book.paper === 'grid') { doc.setDrawColor('#e1e6ee'); doc.setLineWidth(k); for (let v = 38; v < W; v += 38) doc.line(v * k, 0, v * k, H * k); for (let v = 38; v < H; v += 38) doc.line(0, v * k, W * k, v * k); }
+    pg.strokes.forEach(st => {
+      const p = st.p, m = p.length / 3; if (!m) return;
+      if (st.t === 'hl') { doc.saveGraphicsState(); doc.setGState(new doc.GState({ 'stroke-opacity': 0.35, opacity: 0.35 })); doc.setDrawColor(st.c); doc.setLineWidth(st.w * k);
+        const rel = []; for (let j = 1; j < m; j++) rel.push([(p[j * 3] - p[j * 3 - 3]) * k, (p[j * 3 + 1] - p[j * 3 - 2]) * k]);
+        if (!rel.length) rel.push([0.1, 0]); doc.lines(rel, p[0] * k, p[1] * k, [1, 1], 'S', false); doc.restoreGraphicsState(); return; }
+      doc.setDrawColor(st.c); doc.setFillColor(st.c);
+      if (m === 1) { doc.circle(p[0] * k, p[1] * k, wAt(st, p[2]) * k / 2, 'F'); return; }
+      for (let j = 1; j < m; j++) { doc.setLineWidth(wAt(st, (p[j * 3 - 1] + p[j * 3 + 2]) / 2) * k); doc.line(p[j * 3 - 3] * k, p[j * 3 - 2] * k, p[j * 3] * k, p[j * 3 + 1] * k); }
+    });
+  });
+  doc.setProperties({ title: book.title, creator: 'AMT Notes', subject: 'บันทึกลายมือ ' + ymd(book.updated) });
+  return doc;
+}
+const safeName = s => String(s).replace(/[\\/:*?"<>|#%&{}$!'@+`=]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'note';
+async function sharePdf(book) {
+  const blob = makePdf(book).output('blob'); const name = safeName(book.title) + '_' + ymd() + '.pdf';
+  const file = new File([blob], name, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: book.title }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ============================================================
+   SYNC → Google Drive (ผ่าน Apps Script Web App)
+   ============================================================ */
+async function post(body) {
+  if (!cfg.url) throw new Error('ยังไม่ได้ใส่ URL ของ Apps Script ในหน้าตั้งค่า');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 90000);
+  try {
+    const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(Object.assign({ key: cfg.key }, body)), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl.signal });
+    const txt = await r.text(); try { return JSON.parse(txt); } catch { throw new Error('สคริปต์ตอบกลับไม่ถูกต้อง (ตรวจสิทธิ์ “Anyone” ตอน Deploy)'); }
+  } finally { clearTimeout(t); }
+}
+const Sync = {
+  busy: false, cur: null,
+  mark(id) { meta[id] = Object.assign(meta[id] || {}, { pending: true, err: null }); saveMeta(); },
+  async flush(loud) {
+    if (this.busy) return;
+    const ids = Object.keys(meta).filter(id => meta[id].pending); if (!ids.length) return;
+    if (!cfg.url) { if (loud) { toast('ยังไม่ได้ตั้งค่า Google Drive — ไปที่ ⚙︎ ในหน้าชั้นหนังสือ', 3500); } updateSyncBadge(); return; }
+    if (!navigator.onLine) { if (loud) toast('ออฟไลน์อยู่ — จะสำรองให้อัตโนมัติเมื่อกลับมาออนไลน์', 3000); return; }
+    this.busy = true;
+    for (const id of ids) {
+      const book = (nb && nb.id === id) ? nb : await DB.get(id);
+      if (!book) { delete meta[id]; continue; }
+      this.cur = id; updateSyncBadge(); const stamp = book.updated;
+      try {
+        const pdf = makePdf(book).output('datauristring').split(',')[1];
+        const r = await post({ action: 'save', folder: cfg.folder, notebook: safeName(book.title), filename: safeName(book.title) + '_' + ymd(), pdf, ocr: cfg.ocr, pages: book.pages.length });
+        if (!r.ok) throw new Error(r.error || 'อัปโหลดไม่สำเร็จ');
+        meta[id] = { at: Date.now(), err: null, pending: (nb && nb.id === id && nb.updated > stamp), url: r.pdfUrl };
+        if (loud) toast('☁️ สำรองเข้า Google Drive แล้ว' + (r.ocrErr ? ' (แปลงข้อความไม่สำเร็จ)' : ''));
+      } catch (e) {
+        meta[id] = Object.assign(meta[id] || {}, { err: e.name === 'AbortError' ? 'หมดเวลาเชื่อมต่อ' : e.message, pending: true });
+        if (loud) toast('❌ ' + meta[id].err, 4000);
+      }
+      saveMeta();
+    }
+    this.busy = false; this.cur = null; updateSyncBadge(); if (!nb) renderLibrary();
+  }
+};
+setInterval(() => { if (Object.values(meta).some(m => m.pending && !m.err)) Sync.flush(); }, 60000);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('gesturestart', e => e.preventDefault());
+(async () => {
+  await DB.open();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  await loadLibrary();
+  Sync.flush();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
