@@ -2,7 +2,16 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#12152a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dhamma Map">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>มรรคาแห่งธรรม: ปริยัติ-ปฏิบัติ-ปฏิเวธ — Dhamma Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Srisakdi:wght@400;700&display=swap" rel="stylesheet">
@@ -354,6 +363,21 @@ details.notes td:first-child{color:var(--gold-soft)}
 footer{text-align:center;color:var(--dim);font-size:.78rem;margin-top:34px;line-height:1.9}
 footer a{color:var(--indigo-soft)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== App mode (PWA / iPhone) ===== */
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.wrap{padding-top:calc(20px + env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+button,.chip,.mtab,.vm-btn,summary{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.maintabs{position:fixed;left:0;right:0;bottom:0;z-index:450;margin:0;gap:0;background:rgba(27,31,58,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))}
+.maintabs .mtab{border:none;background:transparent;color:var(--dim);border-radius:12px;padding:8px 2px 6px;font-size:.74rem;line-height:1.25;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.maintabs .mtab::before{font-size:1.25rem;line-height:1}
+#tabCitta::before{content:"🧠"}#tabPaticca::before{content:"☸️"}#tabPractice::before{content:"🧘"}
+.maintabs .mtab.active{background:rgba(232,201,58,.16);color:var(--gold);font-weight:700;border:none}
+#tocBtn{bottom:calc(86px + env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right))}
+.zoom-modal-header,.qa-modal-header{padding-top:max(10px,env(safe-area-inset-top))}
+@media(min-width:901px){.maintabs{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%);border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:none}}
+@media(display-mode:standalone){body{user-select:auto}}
 </style>
 </head>
 <body>
@@ -5230,6 +5254,17 @@ function qaSearch(){
   window.addEventListener('popstate',()=>{ if(qaViewOpen) qaViewClose(); });
 })();
 
+
+// ===== PWA: service worker + ขึ้นบนสุดเมื่อเปลี่ยนแท็บ =====
+['tabCitta','tabPaticca','tabPractice'].forEach(id=>{
+  const b=document.getElementById(id);
+  if(b) b.addEventListener('click',()=>{ try{window.scrollTo(0,0)}catch(e){} });
+});
+try{
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+}catch(e){}
 </script>
 </body>
 </html>
